@@ -9,12 +9,13 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
 from . import __version__
 from .agent import Agent
-from .config import Config, ConfigError, from_env
+from .config import Config, ConfigError, default_home, from_env
 from .llm import LLMError, build_provider
 from .memory import Memory
 from .plugins import load_plugins
@@ -159,9 +160,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if argv and argv[0] == "tools":
-        memory = Memory(Path.home() / ".chamrosh" / "memory")
+        home = Path(os.environ.get("CHAMROSH_HOME") or default_home()).expanduser()
+        memory = Memory(home / "memory")
         registry = build_default_tools(memory, allow_shell=False, cwd=Path.cwd())
-        _load_plugins(Path.home() / ".chamrosh" / "plugins", registry)
+        _load_plugins(home / "plugins", registry)
         for spec in registry.specs():
             print(f"{spec['name']}\n    {spec['description']}")
         return 0
